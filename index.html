@@ -1,0 +1,700 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Verbarium — de cor, guardado no Anki</title>
+<style>
+/* ============ retro iOS 4 / jQuery-Mobile-2011 ============ */
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html{font-size:16px}
+body{
+  font-family:"Helvetica Neue",Helvetica,Arial,sans-serif;color:#333;
+  background:repeating-linear-gradient(90deg,#c5ccd3 0,#c5ccd3 6px,#cbd2d8 6px,#cbd2d8 7px);
+  min-height:100vh;
+}
+/* glossy title bar */
+.bar{
+  position:sticky;top:0;z-index:20;padding:8px 10px 0;
+  background:linear-gradient(#8da5be 0%,#6d8cab 49%,#5a7799 50%,#48648a 100%);
+  border-bottom:1px solid #2d3e50;box-shadow:0 1px 4px rgba(0,0,0,.35);
+}
+.bar h1{
+  text-align:center;font-size:20px;font-weight:bold;color:#fff;
+  text-shadow:0 -1px 0 rgba(0,0,0,.45);letter-spacing:.5px;padding:2px 0 6px;
+}
+.navbar{
+  display:flex;max-width:440px;margin:0 auto 9px;border:1px solid #2b4a72;border-radius:9px;
+  overflow:hidden;box-shadow:0 1px 0 rgba(255,255,255,.25);
+}
+.navbar button{
+  flex:1;padding:8px 2px;border:0;border-left:1px solid #2b4a72;cursor:pointer;
+  font:bold 13px "Helvetica Neue",Helvetica,Arial,sans-serif;color:#fff;
+  text-shadow:0 -1px 0 rgba(0,0,0,.4);
+  background:linear-gradient(#8db9e3 0%,#5586bb 49%,#3f6ea8 50%,#39629b 100%);
+}
+.navbar button:first-child{border-left:0}
+.navbar button.active{
+  background:linear-gradient(#2c4a70 0%,#3a5d8c 100%);
+  box-shadow:inset 0 1px 5px rgba(0,0,0,.55);
+}
+.navbar button:disabled{opacity:.45;cursor:default}
+.navbar button:focus-visible{outline:2px solid #fff;outline-offset:-3px}
+
+main{max-width:440px;margin:0 auto;padding:4px 10px 60px}
+section.step{display:none}
+section.step.active{display:block}
+.tagline{text-align:center;font-size:12px;color:#5b6470;text-shadow:0 1px 0 rgba(255,255,255,.7);
+  font-style:italic;margin:10px 4px 0}
+
+/* grouped panels */
+.group-label{margin:16px 12px 6px;font-size:17px;font-weight:bold;color:#4c566c;
+  text-shadow:0 1px 0 rgba(255,255,255,.85)}
+.group{background:#fff;border:1px solid #a9abae;border-radius:10px;overflow:hidden;
+  box-shadow:0 1px 2px rgba(0,0,0,.1)}
+.cell{padding:10px 12px;border-top:1px solid #dcdcdc}
+.cell:first-child{border-top:0}
+.cell .lbl{display:block;font-size:12px;font-weight:bold;color:#6d7787;margin-bottom:4px;
+  text-transform:uppercase;letter-spacing:.04em}
+.cell .lbl .soft{font-weight:normal;text-transform:none;letter-spacing:0;color:#98a0ab}
+
+input[type=text],textarea,select{
+  width:100%;border:1px solid #a9abae;border-radius:8px;background:#fff;color:#222;
+  font:15px "Helvetica Neue",Helvetica,Arial,sans-serif;padding:8px 9px;
+  box-shadow:inset 0 1px 2px rgba(0,0,0,.18);
+}
+select{appearance:auto}
+textarea#poem{min-height:260px;resize:vertical;line-height:1.55}
+input:focus,textarea:focus,select:focus,button:focus-visible{outline:2px solid #3f6ea8;outline-offset:1px}
+
+.meta-row{display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;
+  font-size:12px;color:#777;margin-top:6px}
+.linkbtn{background:none;border:0;color:#2a5db0;cursor:pointer;font:bold 12px Helvetica,Arial,sans-serif;padding:2px}
+.linkbtn:active{opacity:.6}
+
+/* glossy buttons */
+.btn{
+  display:inline-block;padding:10px 14px;border-radius:10px;border:1px solid #9b9b9b;cursor:pointer;
+  font:bold 15px "Helvetica Neue",Helvetica,Arial,sans-serif;color:#222;text-shadow:0 1px 0 #fff;
+  background:linear-gradient(#fefefe 0%,#f0f0f0 49%,#e6e6e6 50%,#dcdcdc 100%);
+  box-shadow:0 1px 2px rgba(0,0,0,.22);
+}
+.btn:active{background:linear-gradient(#dcdcdc,#eee)}
+.btn.blue{
+  border-color:#2b4a72;color:#fff;text-shadow:0 -1px 0 rgba(0,0,0,.4);
+  background:linear-gradient(#8db9e3 0%,#5586bb 49%,#3f6ea8 50%,#39629b 100%);
+}
+.btn.blue:active{background:linear-gradient(#3f6ea8,#5586bb)}
+.btn:disabled{opacity:.5;cursor:default}
+.actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 2px}
+.toast{font-size:12px;font-weight:bold;color:#2e7d32;text-shadow:0 1px 0 #fff;opacity:0;transition:opacity .2s}
+.toast.show{opacity:1}
+.hint-note{font-size:12px;color:#6d7787;font-style:italic;margin:10px 6px 0;
+  text-shadow:0 1px 0 rgba(255,255,255,.7)}
+
+/* segmented multi-select (chunk sizes) and nav grid */
+.seg{display:flex;border:1px solid #9b9b9b;border-radius:10px;overflow:hidden;box-shadow:0 1px 2px rgba(0,0,0,.15)}
+.seg label{
+  flex:1;text-align:center;padding:9px 0;cursor:pointer;position:relative;
+  border-left:1px solid #b6b6b6;font:bold 14px Helvetica,Arial,sans-serif;color:#333;text-shadow:0 1px 0 #fff;
+  background:linear-gradient(#fefefe 0%,#f0f0f0 49%,#e6e6e6 50%,#dcdcdc 100%);
+}
+.seg label:first-child{border-left:0}
+.seg input{position:absolute;opacity:0;pointer-events:none}
+.seg label:has(input:checked){
+  color:#fff;text-shadow:0 -1px 0 rgba(0,0,0,.4);
+  background:linear-gradient(#3f6ea8 0%,#5586bb 100%);
+  box-shadow:inset 0 1px 4px rgba(0,0,0,.45);
+}
+.seg label:has(input:focus-visible){outline:2px solid #3f6ea8;outline-offset:-2px}
+.navgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin-top:9px}
+.navgrid .btn{padding:10px 2px;font-size:13px}
+
+/* memorize sheet */
+.sheet-head{text-align:center}
+.sheet-head b{display:block;font-size:17px}
+.sheet-head .auth{font-size:12px;color:#777}
+.sheet-head .pos{font-size:11px;font-weight:bold;color:#2a5db0;letter-spacing:.04em}
+.sheet-body{min-height:84px;font-size:15px;line-height:1.65;white-space:pre-wrap}
+.sheet-body .stanza-gap{display:block;height:.6em}
+.sheet-body.veiled{color:transparent;text-shadow:0 0 13px rgba(40,44,50,.6);user-select:none}
+
+/* recall — grouped lists per stanza */
+.scorebar{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.scorebar b{color:#2a5db0}
+.stanza-list{margin-top:10px}
+.rrow{display:flex;align-items:center;gap:8px}
+.rrow .txt{flex:1;font-size:14px;line-height:1.45;min-width:0;overflow-wrap:break-word}
+.rrow .txt.hint{font-family:"Courier New",Courier,monospace;font-size:13px;color:#555;letter-spacing:.02em}
+.rrow .ctl{display:flex;gap:5px;flex:0 0 auto}
+.rrow .ctl button{
+  width:32px;height:30px;border-radius:8px;border:1px solid #9b9b9b;cursor:pointer;font-size:14px;
+  background:linear-gradient(#fefefe,#e2e2e2);color:#444;text-shadow:0 1px 0 #fff;
+  box-shadow:0 1px 1px rgba(0,0,0,.18);
+}
+.cell.right{background:#edf7ea}
+.cell.right .mark-r{background:linear-gradient(#7fbf6f,#4d9440);border-color:#3f7a34;color:#fff;text-shadow:0 -1px 0 rgba(0,0,0,.3)}
+.cell.wrong{background:#fbecea}
+.cell.wrong .mark-w{background:linear-gradient(#e08b7e,#c0503f);border-color:#9c3c2e;color:#fff;text-shadow:0 -1px 0 rgba(0,0,0,.3)}
+
+/* export */
+.opt{display:flex;gap:10px;align-items:flex-start;cursor:pointer}
+.opt input{margin-top:3px;transform:scale(1.25);accent-color:#3f6ea8;flex:0 0 auto}
+.opt .name{font-weight:bold;font-size:15px}
+.opt .desc{display:block;font-size:12px;color:#6d7787}
+.tally{font-size:13px;color:#555;text-align:center}
+.tally b{color:#2a5db0;font-size:17px}
+details.fine summary{
+  list-style:none;cursor:pointer;margin-top:14px;padding:10px 12px;border-radius:10px;
+  border:1px solid #9b9b9b;font:bold 14px Helvetica,Arial,sans-serif;color:#333;text-shadow:0 1px 0 #fff;
+  background:linear-gradient(#fefefe 0%,#f0f0f0 49%,#e6e6e6 50%,#dcdcdc 100%);
+  box-shadow:0 1px 2px rgba(0,0,0,.18);
+}
+details.fine summary::-webkit-details-marker{display:none}
+details.fine summary::before{content:"＋ ";color:#2a5db0}
+details.fine[open] summary::before{content:"－ "}
+details.fine .inner{margin-top:8px}
+details.fine ol{padding:2px 12px 2px 28px;font-size:13px;color:#555}
+details.fine li{margin:7px 0}
+code{font-family:"Courier New",Courier,monospace;font-size:12px;background:#eef1f5;
+  border:1px solid #d6dbe2;border-radius:4px;padding:0 4px}
+textarea#raw{display:none;min-height:130px;margin-top:9px;font-family:"Courier New",Courier,monospace;
+  font-size:11px;line-height:1.5;color:#555;white-space:pre}
+footer{max-width:440px;margin:0 auto;padding:0 10px 26px;text-align:center;
+  font-size:11px;color:#7c8590;text-shadow:0 1px 0 rgba(255,255,255,.7)}
+footer a{color:#5b6b85;text-decoration:underline}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="bar">
+  <h1>Verbarium</h1>
+  <nav class="navbar">
+    <button id="tab-text" class="active">1 · Texto</button>
+    <button id="tab-practice" disabled>2 · Praticar</button>
+    <button id="tab-export" disabled>3 · Anki</button>
+  </nav>
+</div>
+
+<main>
+  <!-- ============ PASSO 1: O TEXTO ============ -->
+  <section class="step active" id="step-text">
+    <p class="tagline">Um poema de cada vez. Pratique aqui; arquive no seu baralho do Anki.</p>
+    <div class="group-label">A peça</div>
+    <div class="group">
+      <div class="cell">
+        <label class="lbl" for="title">Título</label>
+        <input type="text" id="title" placeholder="Estrela de Absinto">
+      </div>
+      <div class="cell">
+        <label class="lbl" for="author">Autor(a) <span class="soft">(opcional)</span></label>
+        <input type="text" id="author" placeholder="Jorge de Lima">
+      </div>
+      <div class="cell">
+        <label class="lbl" for="poem">O poema <span class="soft">· mantenha as quebras; linha em branco entre estrofes</span></label>
+        <textarea id="poem" spellcheck="false"></textarea>
+        <div class="meta-row">
+          <span id="counter">0 versos · 0 estrofes</span>
+          <span>
+            <button class="linkbtn" id="sampleBtn" type="button">↻ exemplo</button>
+            <button class="linkbtn" id="clearBtn" type="button">✕ limpar</button>
+          </span>
+        </div>
+      </div>
+    </div>
+    <div class="actions">
+      <button class="btn blue" id="saveBtn">Salvar peça →</button>
+      <span class="toast" id="saveToast">salvo</span>
+    </div>
+    <p class="hint-note" id="persistNote"></p>
+  </section>
+
+  <!-- ============ PASSO 2: PRATICAR ============ -->
+  <section class="step" id="step-practice">
+    <div class="group-label">Modo</div>
+    <div class="group">
+      <div class="cell">
+        <select id="pmode" aria-label="Modo de prática">
+          <option value="mem">Memorizar — ler e ocultar</option>
+          <option value="rcl">Testar — recitar a partir de dicas</option>
+        </select>
+      </div>
+      <div class="cell" id="memOpt">
+        <label class="lbl" for="memlines">Mostrar por vez</label>
+        <select id="memlines">
+          <option value="1" selected>1 verso</option><option value="2">2 versos</option>
+          <option value="3">3 versos</option><option value="4">4 versos</option>
+          <option value="5">5 versos</option><option value="6">6 versos</option>
+        </select>
+      </div>
+      <div class="cell" id="rclOpt" style="display:none">
+        <label class="lbl" for="hintmethod">Método de dica</label>
+        <select id="hintmethod">
+          <option value="first">Primeiras letras</option>
+          <option value="len">Tamanho das palavras</option>
+          <option value="blanks">Preencher lacunas</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- memorizar -->
+    <div id="memPane">
+      <div class="group-label" id="memGL">A folha</div>
+      <div class="group">
+        <div class="cell sheet-head">
+          <b id="memTitle">Título</b>
+          <span class="auth" id="memAuthor"></span><br>
+          <span class="pos" id="memPos"></span>
+        </div>
+        <div class="cell sheet-body" id="memBody"></div>
+      </div>
+      <div class="actions" style="margin-bottom:0">
+        <button class="btn" id="memHide">Ocultar versos</button>
+      </div>
+      <div class="navgrid">
+        <button class="btn" id="memStart">⇤ Início</button>
+        <button class="btn" id="memPrev">← Voltar</button>
+        <button class="btn" id="memNext">Avançar →</button>
+        <button class="btn" id="memEnd">Fim ⇥</button>
+      </div>
+      <p class="hint-note"><b>O método:</b> comece de verso em verso — leia, oculte, recite, revele para conferir. Errou? Repita o trecho antes de avançar. Ao terminar o poema sem tropeços, aumente para 2 versos por vez, depois 3… até recitar de cor em trechos de 6.</p>
+    </div>
+
+    <!-- testar -->
+    <div id="rclPane" style="display:none">
+      <div class="group-label">Pontuação</div>
+      <div class="group"><div class="cell scorebar">
+        <span>Acertos: <b id="rclScore">0 de 0 (0%)</b></span>
+        <button class="linkbtn" id="rclReset" type="button">↻ recomeçar</button>
+      </div></div>
+      <div id="rclList"></div>
+      <p class="hint-note">Recite cada verso a partir da dica, toque 👁 para revelar e avalie-se com ✓ ou ✗.</p>
+    </div>
+  </section>
+
+  <!-- ============ PASSO 3: ANKI ============ -->
+  <section class="step" id="step-export">
+    <div class="group-label">Trechos em sequência</div>
+    <div class="group">
+      <div class="cell">
+        <span class="lbl">Tamanhos dos trechos <span class="soft">· em versos</span></span>
+        <div class="seg" role="group" aria-label="tamanhos dos trechos">
+          <label><input type="checkbox" id="s1" checked><span>1</span></label>
+          <label><input type="checkbox" id="s2" checked><span>2</span></label>
+          <label><input type="checkbox" id="s3"><span>3</span></label>
+          <label><input type="checkbox" id="s4"><span>4</span></label>
+          <label><input type="checkbox" id="s5"><span>5</span></label>
+          <label><input type="checkbox" id="s6"><span>6</span></label>
+        </div>
+        <span class="hint-note" style="display:block;margin:7px 0 0">Um trecho é mostrado; recorde o que vem a seguir. Marque vários tamanhos — a sobreposição é uma redundância útil para memorizar.</span>
+      </div>
+    </div>
+
+    <div class="group-label">Outros cartões</div>
+    <div class="group">
+      <div class="cell"><label class="opt"><input type="checkbox" id="o_cloze" checked>
+        <span><span class="name">Cloze — versos inteiros</span>
+        <span class="desc">Cada estrofe vira uma nota; cada verso é ocultado por vez.</span></span></label></div>
+      <div class="cell"><label class="opt"><input type="checkbox" id="o_cap" checked>
+        <span><span class="name">Prova final</span>
+        <span class="desc">Um último cartão: dado o título, recite o poema completo.</span></span></label></div>
+      <div class="cell tally"><b id="cardCount">0</b> cartões a partir de <span id="noteCount">0</span> notas</div>
+    </div>
+
+    <div class="actions">
+      <button class="btn blue" id="dlBtn">⤓ Baixar arquivo</button>
+      <button class="btn" id="copyBtn">⧉ Copiar</button>
+      <button class="btn" id="rawBtn">≣ Ver texto</button>
+      <span class="toast" id="expToast">pronto</span>
+    </div>
+    <textarea id="raw" spellcheck="false" readonly aria-label="Arquivo de importação"></textarea>
+
+    <details class="fine">
+      <summary>Arquivamento e reimportação</summary>
+      <div class="inner">
+        <div class="group">
+          <div class="cell">
+            <label class="lbl" for="deck">Baralho <span class="soft">(padrão Poesia::Título)</span></label>
+            <input type="text" id="deck" placeholder="Poesia::Título">
+          </div>
+          <div class="cell">
+            <label class="lbl" for="tags">Etiquetas extras <span class="soft">(a etiqueta do poema é automática)</span></label>
+            <input type="text" id="tags" placeholder="nome-do-autor">
+          </div>
+        </div>
+        <ol>
+          <li>No Anki (2.1.55+): <b>Arquivo → Importar</b>, escolha o arquivo e confirme. O arquivo já carrega as próprias configurações.</li>
+          <li>Cada nota tem um ID estável derivado do título — reimportar depois de um ajuste <b>atualiza</b> seu baralho em vez de duplicá-lo. Mantenha o mesmo título.</li>
+          <li>Os cartões vão para <code>Poesia::&lt;Título&gt;</code>; o baralho-pai <code>Poesia</code> é o seu repertório inteiro, para revisar todo dia.</li>
+        </ol>
+      </div>
+    </details>
+  </section>
+</main>
+<footer>Verbarium · tudo roda no seu navegador — o poema não sai desta página.<br>
+Nova versão inspirada, de forma independente, no app <a href="https://headinside.blogspot.com/2011/07/verbatim-2-free-web-app.html" target="_blank" rel="noopener">Verbatim</a> (2011), do blog Grey Matters.</footer>
+
+<script>
+(function(){
+"use strict";
+const $ = id => document.getElementById(id);
+const SAMPLE = {
+  title:"Estrela de Absinto", author:"Jorge de Lima",
+  text:`Se essa estrela de absinto desabar
+terei pena das águas sempre vivas
+porque um torpor virá do céu ao mar
+amortecer o pêndulo das vidas.
+
+Sob o livro da morte coisas idas
+já são as coisas deste mundo. No ar
+as vozes claras, tristes e exauridas.
+Há sombras ocultando a luz solar.
+
+Galopes surdos, cascos como goma.
+Viscosos seres, dedos de medusas
+contando silenciosos coisas nulas.
+
+Verdoengo e mole um ser estranho soma:
+Crânios como algas, vísceras confusas,
+massas embranquecidas de medulas.`};
+
+/* ---------- auxiliares ---------- */
+const esc = s => s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+const clean = s => s.replace(/[\t\r\n]+/g," ").trim();
+const norm = s => s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu,"");
+function parsePoem(raw){
+  const stanzas=[]; let cur=[];
+  for(const ln of raw.replace(/\r\n?/g,"\n").split("\n")){
+    if(ln.trim()===""){ if(cur.length){stanzas.push(cur);cur=[];} }
+    else cur.push(ln.replace(/\t/g,"    ").replace(/\s+$/,""));
+  }
+  if(cur.length) stanzas.push(cur);
+  return stanzas;
+}
+function flatten(stanzas){
+  const f=[]; stanzas.forEach((st,si)=>st.forEach((line,li)=>f.push({line,si,li})));
+  return f;
+}
+/* os três métodos de dica do Verbatim, cientes de Unicode */
+const hintFirst = s => s.replace(/([\p{L}\p{N}])[\p{L}\p{N}'’-]*/gu, "$1");
+const hintLen   = s => s.replace(/\p{Lu}/gu,"X").replace(/\p{Ll}/gu,"x").replace(/\p{N}/gu,"9");
+function hintBlanks(line){
+  const words = line.split(" ");
+  const idx = words.map((w,i)=>({i,core:w.replace(/[^\p{L}\p{N}]/gu,"")}))
+                   .filter(o=>o.core.length>2).map(o=>o.i);
+  let n = Math.floor(words.length*0.4);
+  if(!idx.length || !n) return null;
+  for(let k=idx.length-1;k>0;k--){ const j=Math.floor(Math.random()*(k+1)); [idx[k],idx[j]]=[idx[j],idx[k]]; }
+  idx.slice(0,Math.min(n,idx.length)).forEach(i=>{ words[i]=words[i].replace(/[\p{L}\p{N}]/gu,"_"); });
+  return words.join(" ");
+}
+
+/* ---------- estado ---------- */
+let piece = null;
+let stanzas = [], flat = [];
+let mem = {pos:0, hidden:false};
+let rcl = {status:[], blanks:[], correct:0, judged:0};
+let storageOK = false;
+
+/* ---------- persistência (localStorage do navegador) ---------- */
+async function loadSaved(){
+  try{
+    const r = localStorage.getItem("verbarium:piece");
+    storageOK = true;
+    return r ? JSON.parse(r) : null;
+  }catch(e){ storageOK = false; }   /* navegação privada ou storage bloqueado */
+  return null;
+}
+async function persist(){
+  try{ localStorage.setItem("verbarium:piece", JSON.stringify(piece)); }
+  catch(e){}
+}
+function persistNote(){
+  $("persistNote").textContent = storageOK
+    ? "Sua peça fica guardada neste navegador — volte quando quiser para continuar praticando."
+    : "Atenção: seu navegador bloqueou o armazenamento; a peça vive só nesta sessão.";
+}
+
+/* ---------- abas ---------- */
+const tabs = {text:$("tab-text"), practice:$("tab-practice"), export:$("tab-export")};
+const steps = {text:$("step-text"), practice:$("step-practice"), export:$("step-export")};
+function show(which){
+  Object.keys(tabs).forEach(k=>{
+    tabs[k].classList.toggle("active", k===which);
+    steps[k].classList.toggle("active", k===which);
+  });
+  if(which==="practice") renderPractice(true);
+  if(which==="export") renderExport();
+}
+tabs.text.addEventListener("click",()=>show("text"));
+tabs.practice.addEventListener("click",()=>show("practice"));
+tabs.export.addEventListener("click",()=>show("export"));
+
+/* ---------- passo 1 ---------- */
+function counter(){
+  const st = parsePoem($("poem").value);
+  const n = st.reduce((a,s)=>a+s.length,0);
+  $("counter").textContent = n+" verso"+(n===1?"":"s")+" · "+st.length+" estrofe"+(st.length===1?"":"s");
+}
+$("poem").addEventListener("input",counter);
+$("sampleBtn").addEventListener("click",()=>{
+  $("title").value=SAMPLE.title; $("author").value=SAMPLE.author; $("poem").value=SAMPLE.text; counter();
+});
+$("clearBtn").addEventListener("click",()=>{ $("poem").value=""; counter(); $("poem").focus(); });
+
+function toast(id,msg){
+  const t=$(id); t.textContent=msg; t.classList.add("show");
+  clearTimeout(t._t); t._t=setTimeout(()=>t.classList.remove("show"),1700);
+}
+$("saveBtn").addEventListener("click",async ()=>{
+  const title=clean($("title").value), author=clean($("author").value), text=$("poem").value;
+  if(!title){ alert("A peça precisa de um título — ele nomeia o baralho no Anki e mantém as reimportações estáveis."); return; }
+  if(!parsePoem(text).length){ alert("Cole o poema primeiro."); return; }
+  piece={title,author,text};
+  stanzas=parsePoem(text); flat=flatten(stanzas);
+  mem={pos:0,hidden:false};
+  rcl={status:flat.map(()=>0), blanks:[], correct:0, judged:0};
+  tabs.practice.disabled=false; tabs.export.disabled=false;
+  await persist();
+  toast("saveToast","salvo — vamos praticar");
+  show("practice");
+});
+
+/* ---------- passo 2: memorizar ---------- */
+function memWindow(){ return parseInt($("memlines").value,10); }
+function renderMem(){
+  const n=memWindow();
+  const end=Math.min(mem.pos+n, flat.length);
+  $("memTitle").textContent=piece.title;
+  $("memAuthor").textContent=piece.author?("de "+piece.author):"";
+  $("memPos").textContent = (end-mem.pos>1 ? "versos "+(mem.pos+1)+"–"+end : "verso "+(mem.pos+1))+" de "+flat.length;
+  const body=$("memBody"); body.innerHTML="";
+  for(let i=mem.pos;i<end;i++){
+    if(i>mem.pos && flat[i].si!==flat[i-1].si){ const g=document.createElement("span"); g.className="stanza-gap"; body.appendChild(g); }
+    const d=document.createElement("div"); d.textContent=flat[i].line; body.appendChild(d);
+  }
+  body.classList.toggle("veiled", mem.hidden);
+  $("memHide").textContent = mem.hidden ? "Mostrar versos" : "Ocultar versos";
+  $("memStart").disabled=$("memPrev").disabled = mem.pos===0;
+  $("memNext").disabled=$("memEnd").disabled = end>=flat.length;
+}
+$("memlines").addEventListener("change",()=>{ mem.pos=0; mem.hidden=false; renderMem(); });
+$("memHide").addEventListener("click",()=>{ mem.hidden=!mem.hidden; renderMem(); });
+$("memStart").addEventListener("click",()=>{ mem.pos=0; mem.hidden=false; renderMem(); });
+$("memEnd").addEventListener("click",()=>{
+  const n=memWindow(); mem.pos=Math.max(0, Math.floor((flat.length-1)/n)*n); mem.hidden=false; renderMem();
+});
+$("memPrev").addEventListener("click",()=>{ mem.pos=Math.max(0,mem.pos-memWindow()); mem.hidden=false; renderMem(); });
+$("memNext").addEventListener("click",()=>{
+  const n=memWindow(); if(mem.pos+n<flat.length) mem.pos+=n; mem.hidden=false; renderMem();
+});
+
+/* ---------- passo 2: testar ---------- */
+function rclResetState(){
+  rcl.status=flat.map(()=>0); rcl.correct=0; rcl.judged=0;
+  rcl.blanks=flat.map(f=>hintBlanks(f.line));
+}
+function hintFor(i){
+  const m=$("hintmethod").value, line=flat[i].line;
+  if(m==="first") return hintFirst(line);
+  if(m==="len")   return hintLen(line);
+  return rcl.blanks[i] || line;
+}
+function renderScore(){
+  const pct = rcl.judged ? Math.round(100*rcl.correct/rcl.judged) : 0;
+  $("rclScore").textContent = rcl.correct+" de "+rcl.judged+" ("+pct+"%)"
+    + (rcl.judged===flat.length && flat.length ? " — completo!" : "");
+}
+function renderRcl(){
+  const list=$("rclList"); list.innerHTML="";
+  stanzas.forEach((st,si)=>{
+    const wrap=document.createElement("div"); wrap.className="group stanza-list";
+    st.forEach((line,li)=>{
+      const i=flat.findIndex(f=>f.si===si && f.li===li);
+      const revealed = rcl.status[i]>0;
+      const cell=document.createElement("div");
+      cell.className="cell"+(rcl.status[i]===2?" right":rcl.status[i]===3?" wrong":"");
+      const row=document.createElement("div"); row.className="rrow";
+      const txt=document.createElement("div");
+      txt.className="txt"+(revealed?"":" hint");
+      txt.textContent = revealed ? line : hintFor(i);
+      const ctl=document.createElement("div"); ctl.className="ctl";
+      if(!revealed){
+        const b=document.createElement("button"); b.textContent="👁"; b.title="Revelar";
+        b.addEventListener("click",()=>{ rcl.status[i]=1; renderRcl(); });
+        ctl.appendChild(b);
+      } else {
+        const r=document.createElement("button"); r.textContent="✓"; r.className="mark-r"; r.title="Acertei";
+        const w=document.createElement("button"); w.textContent="✗"; w.className="mark-w"; w.title="Errei";
+        r.addEventListener("click",()=>{ judge(i,true); });
+        w.addEventListener("click",()=>{ judge(i,false); });
+        ctl.appendChild(r); ctl.appendChild(w);
+      }
+      row.appendChild(txt); row.appendChild(ctl); cell.appendChild(row); wrap.appendChild(cell);
+    });
+    list.appendChild(wrap);
+  });
+  renderScore();
+}
+function judge(i, ok){
+  const prev=rcl.status[i];
+  if(prev===2){ rcl.correct--; rcl.judged--; }
+  else if(prev===3){ rcl.judged--; }
+  rcl.status[i]= ok?2:3;
+  rcl.judged++; if(ok) rcl.correct++;
+  renderRcl();
+}
+$("hintmethod").addEventListener("change",()=>{ rclResetState(); renderRcl(); });
+$("rclReset").addEventListener("click",()=>{ rclResetState(); renderRcl(); });
+
+$("pmode").addEventListener("change",()=>{
+  const m=$("pmode").value;
+  $("memPane").style.display = m==="mem"?"block":"none";
+  $("memOpt").style.display  = m==="mem"?"block":"none";
+  $("rclPane").style.display = m==="rcl"?"block":"none";
+  $("rclOpt").style.display  = m==="rcl"?"block":"none";
+  renderPractice(false);
+});
+function renderPractice(reset){
+  if(!piece) return;
+  if(reset){ mem.pos=0; mem.hidden=false; rclResetState(); }
+  if($("pmode").value==="mem") renderMem(); else renderRcl();
+}
+
+/* ---------- passo 3: anki ---------- */
+const TAB="\t";
+const SIZES=[1,2,3,4,5,6];
+const slugTag = t => {
+  const s=slugify(t);
+  return s?("poema::"+s):"poema";
+};
+function slugify(t){
+  return (t||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"")
+    .toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"");
+}
+/* os campos de arquivamento sugerem sempre a peça salva */
+function refreshFiling(){
+  if(!piece) return;
+  $("deck").placeholder = "Poesia::"+piece.title.replace(/::/g," ");
+  $("tags").placeholder = slugify(piece.author) || "etiqueta-opcional";
+}
+const brJoin = lines => lines.map(esc).join("<br>");
+const faded = s => '<span style="opacity:.45">'+esc(s)+'</span>';
+function chunkStanza(st,si,n){
+  const out=[]; for(let i=0;i<st.length;i+=n) out.push({lines:st.slice(i,i+n), si, startLi:i});
+  return out;
+}
+function generate(){
+  const sizes=SIZES.filter(n=>$("s"+n).checked);
+  const titleRaw=piece.title, tag=slugTag(titleRaw);
+  const titlePrefix="<i>"+esc(titleRaw)+"</i> · ";
+  const cards=[];
+  const push=(notetype,guid,front,back,clz=1)=>cards.push({notetype,guid:tag+"|"+guid,front,back,clz});
+
+  /* trechos em sequência: uma escada por tamanho marcado; sempre cruza estrofes; 1 verso de contexto esmaecido */
+  const openSeen=new Set();
+  sizes.forEach(n=>{
+    const chunks=[]; stanzas.forEach((st,si)=>chunks.push(...chunkStanza(st,si,n)));
+    if(!chunks.length) return;
+    const seen={}; chunks.forEach(c=>{ const k=norm(c.lines.join(" ")); seen[k]=(seen[k]||0)+1; });
+    const first=chunks[0], k=Math.min(n,first.lines.length);
+    const openKey=norm(first.lines.join(" "));
+    if(!openSeen.has(openKey)){
+      openSeen.add(openKey);
+      push("Basic","open"+n,
+        titlePrefix+(k===1?"primeiro verso?":"primeiros "+k+" versos?"),
+        brJoin(first.lines));
+    }
+    for(let i=0;i<chunks.length-1;i++){
+      const c=chunks[i], nx=chunks[i+1], crosses=c.si!==nx.si;
+      const ctxLi=c.startLi-1;
+      let front=(ctxLi>=0 ? faded(stanzas[c.si][ctxLi])+"<br>" : "")+brJoin(c.lines);
+      if(seen[norm(c.lines.join(" "))]>1) front+='<br><i>(estrofe '+(c.si+1)+', verso '+(c.startLi+1)+')</i>';
+      if(crosses) front+='<br><i>(começa a próxima estrofe…)</i>';
+      push("Basic","s"+c.si+"l"+c.startLi+"n"+n, front, brJoin(nx.lines));
+    }
+  });
+  /* cloze por estrofe */
+  if($("o_cloze").checked){
+    stanzas.forEach((st,si)=>{
+      if(st.length<2) return;
+      const text=st.map((line,i)=>"{{c"+(i+1)+"::"+esc(line)+"}}").join("<br>");
+      push("Cloze","czl"+si,text, esc(titleRaw)+", estrofe "+(si+1)+" de "+stanzas.length, st.length);
+    });
+  }
+  /* prova final */
+  if($("o_cap").checked && flat.length>1){
+    const bk=stanzas.map(st=>brJoin(st)).join("<br>&nbsp;<br>");
+    push("Basic","capstone", titlePrefix+"recite o <b>poema inteiro</b> de memória.", bk);
+  }
+  return cards;
+}
+function buildFile(cards){
+  const deck = clean($("deck").value) || "Poesia::"+piece.title.replace(/::/g," ");
+  const userTags = clean($("tags").value);
+  const tags=(userTags?userTags+" ":"")+slugTag(piece.title);
+  const head=[
+    "#separator:tab","#html:true",
+    "#notetype column:1","#deck column:2","#guid column:3",
+    "#tags:"+tags,
+    "#columns:Notetype"+TAB+"Deck"+TAB+"GUID"+TAB+"Front"+TAB+"Back"
+  ];
+  const rows=cards.map(c=>[c.notetype,deck,c.guid,c.front,c.back].join(TAB));
+  return head.join("\n")+"\n"+rows.join("\n")+"\n";
+}
+function renderExport(){
+  if(!piece) return;
+  refreshFiling();
+  const cards=generate();
+  const total=cards.reduce((a,c)=>a+c.clz,0);
+  $("cardCount").textContent=total;
+  $("noteCount").textContent=cards.length;
+  $("raw").value=buildFile(cards);
+}
+["s1","s2","s3","s4","s5","s6","o_cloze","o_cap","deck","tags"].forEach(id=>{
+  $(id).addEventListener("change",renderExport);
+  $(id).addEventListener("input",renderExport);
+});
+$("dlBtn").addEventListener("click",()=>{
+  renderExport();
+  const name=(slugTag(piece.title).replace(/^poema::/,"")||"poema")+"-anki.txt";
+  try{
+    const blob=new Blob([$("raw").value],{type:"text/plain;charset=utf-8"});
+    const url=URL.createObjectURL(blob);
+    const a=document.createElement("a"); a.href=url; a.download=name;
+    document.body.appendChild(a); a.click();
+    setTimeout(()=>{document.body.removeChild(a);URL.revokeObjectURL(url);},100);
+    toast("expToast","salvo: "+name);
+  }catch(e){ $("raw").style.display="block"; toast("expToast","copie o texto abaixo para um .txt"); }
+});
+$("copyBtn").addEventListener("click",async ()=>{
+  renderExport();
+  try{ await navigator.clipboard.writeText($("raw").value); toast("expToast","copiado"); }
+  catch(e){ $("raw").style.display="block"; $("raw").select();
+    try{ document.execCommand("copy"); toast("expToast","copiado"); }
+    catch(_){ toast("expToast","selecione e copie abaixo"); } }
+});
+$("rawBtn").addEventListener("click",()=>{
+  const r=$("raw"); r.style.display = r.style.display==="block"?"none":"block";
+  if(r.style.display==="block"){ renderExport(); r.scrollIntoView({behavior:"smooth",block:"nearest"}); }
+});
+
+/* ---------- início ---------- */
+(async function init(){
+  const saved=await loadSaved();
+  persistNote();
+  if(saved && saved.title){
+    piece=saved;
+    $("title").value=saved.title; $("author").value=saved.author||""; $("poem").value=saved.text||"";
+    stanzas=parsePoem(piece.text); flat=flatten(stanzas);
+    rcl={status:flat.map(()=>0),blanks:[],correct:0,judged:0};
+    tabs.practice.disabled=false; tabs.export.disabled=false;
+  } else {
+    $("title").value=SAMPLE.title; $("author").value=SAMPLE.author; $("poem").value=SAMPLE.text;
+  }
+  counter();
+})();
+})();
+</script>
+</body>
+</html>
